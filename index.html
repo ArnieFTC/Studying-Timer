@@ -766,9 +766,11 @@
     $('display').classList.toggle('long', text.length > 8);
     if (document.activeElement !== $('faceName')) $('faceName').value = t.name;
 
-    // countdown: ring empties toward zero, then refills in red as overtime grows
+    // countdown: ring shows time remaining as a share of the goal (initial time), so it
+    // matches Stats; it then refills in red as overtime grows
+    const goal = t.initial ?? t.total;
     const frac = t.type === 'down'
-      ? (t.total > 0 ? Math.min(1, Math.abs(ms) / t.total) : (ms < 0 ? 1 : 0))
+      ? (goal > 0 ? Math.min(1, Math.abs(ms) / goal) : (ms < 0 ? 1 : 0))
       : (ms % 60000) / 60000; // stopwatch: sweep once per minute
     ring.style.transition = t.type === 'up' && frac < 0.01 ? 'none' : '';
     ring.style.strokeDashoffset = CIRC * (1 - frac);
