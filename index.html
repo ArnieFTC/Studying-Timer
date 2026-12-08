@@ -83,7 +83,7 @@
   .face svg { width: 100%; height: 100%; transform: rotate(-90deg); }
   .face circle { fill: none; stroke-width: 10; }
   .track { stroke: var(--ring-track); }
-  .progress { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+  .progress { stroke: var(--accent); stroke-linecap: butt; transition: stroke-dashoffset .25s linear; }
   .face.up .progress { stroke: var(--up); }
   .readout {
     position: absolute; inset: 12%;
@@ -105,6 +105,7 @@
   #display.long { font-size: clamp(1.7rem, 8.5vw, 2.6rem); }
   #status { font-size: .88rem; color: var(--muted); }
   #endsAt { font-size: .82rem; color: var(--muted); min-height: 1.2em; }
+  #goalLine { font-size: .78rem; color: var(--muted); }
   .face.done .progress, .face.over .progress { stroke: var(--sub); }
   .face.over #display { color: var(--sub); }
   .face.done #display { color: var(--sub); animation: blink 1s steps(2) infinite; }
@@ -293,6 +294,7 @@
         <div id="display">00:00:00</div>
         <div id="status"></div>
         <div id="endsAt"></div>
+        <div id="goalLine"></div>
       </div>
     </div>
 
@@ -782,6 +784,9 @@
     $('endsAt').textContent = t.running && t.type === 'down'
       ? (ms > 0 ? 'Ends at ' : 'Hit zero at ') + new Date(t.since + t.base).toLocaleString([], { weekday: Math.abs(ms) > 86400000 ? 'short' : undefined, hour: 'numeric', minute: '2-digit' })
       : '';
+    // the ring is measured against this, so show it
+    $('goalLine').textContent = t.type === 'down' && goal > 0
+      ? `${Math.max(0, Math.round((goal - ms) / goal * 100))}% of ${fmtWords(goal / 1000)} goal done` : '';
 
     const sb = $('startBtn');
     const fresh = t.type === 'down' ? t.base === t.total : t.base === 0;
