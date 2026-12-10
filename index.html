@@ -195,6 +195,7 @@
   .entry-step { display: flex; flex-direction: column; gap: 14px; }
   #changeHint { margin: 0; font-size: .82rem; color: var(--muted); }
   #changeHint:empty { display: none; }
+  #actionNote { font-size: .95rem; }
   .actions button.on, .change-btns button.on { box-shadow: 0 0 0 2px var(--text); }
   .change-btns button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 9px 10px; font-size: .88rem; font-weight: 600; cursor: pointer; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -357,6 +358,7 @@
 
     <div id="preview"></div>
     <p id="changeHint"></p>
+    <input id="actionNote" maxlength="1000" placeholder="Note (optional), e.g. forgot to start the timer">
     </div>
 
     <div class="row2 hidden" id="actionRow">
@@ -1055,11 +1057,11 @@
   // Time entry: pick an action first, then enter the amount, then confirm.
   // 'change' is the step between Change and choosing which way to move the goal.
   const ACTIONS = {
-    set: { label: 'Set to', run: setTime },
-    add: { label: 'Add', run: (t, sec) => adjust(t, sec) },
-    sub: { label: 'Subtract', run: (t, sec) => adjust(t, -sec) },
-    goalUp: { label: 'Add to goal', run: (t, sec) => changeGoal(t, sec) },
-    goalDown: { label: 'Subtract from goal', run: (t, sec) => changeGoal(t, -sec) },
+    set: { label: 'Set to', done: 'Set to', run: setTime },
+    add: { label: 'Add', done: 'Added', run: (t, sec) => adjust(t, sec) },
+    sub: { label: 'Subtract', done: 'Subtracted', run: (t, sec) => adjust(t, -sec) },
+    goalUp: { label: 'Add to goal', done: 'Added to goal', run: (t, sec) => changeGoal(t, sec) },
+    goalDown: { label: 'Subtract from goal', done: 'Subtracted from goal', run: (t, sec) => changeGoal(t, -sec) },
   };
   let action = null, actionFor = null;
   const isGoalAction = () => ['change', 'goalUp', 'goalDown'].includes(action);
@@ -1077,7 +1079,7 @@
     $('actionRow').classList.toggle('hidden', !action);
     $('actionConfirm').classList.toggle('hidden', !ACTIONS[action]);
     $('actionRow').style.gridTemplateColumns = ACTIONS[action] ? '' : '1fr';
-    ['inH', 'inM', 'inS', 'inDec'].forEach(id => { $(id).value = ''; });
+    ['inH', 'inM', 'inS', 'inDec', 'actionNote'].forEach(id => { $(id).value = ''; });
     renderPreview();
     if (ACTIONS[action]) $(state.mode === 'exact' ? 'inH' : 'inDec').focus();
   };
@@ -1125,6 +1127,9 @@
       $('preview').textContent = `That’s more than the whole goal (${fmtWords(t.initial / 1000)})`;
       return;
     }
+    // an optional note is saved with the timer's other notes, labelled with the change
+    const note = $('actionNote').value.trim();
+    if (note) addNote(t, `${ACTIONS[action].done} ${fmtWords(sec)}: ${note}`);
     pickAction(null);
   });
   $('startBtn').onclick = () => { const t = sel(); if (t) toggle(t); };
@@ -1138,7 +1143,7 @@
   document.addEventListener('keydown', e => {
     const typing = e.target.matches('input, select');
     if (e.code === 'Space' && !typing) { e.preventDefault(); $('startBtn').click(); }
-    if (e.key === 'Enter' && typing && ['inH', 'inM', 'inS', 'inDec'].includes(e.target.id)) { e.preventDefault(); $('actionConfirm').click(); }
+    if (e.key === 'Enter' && typing && ['inH', 'inM', 'inS', 'inDec', 'actionNote'].includes(e.target.id)) { e.preventDefault(); $('actionConfirm').click(); }
   });
 
   // ----- tick -----
